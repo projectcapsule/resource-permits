@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"iter"
 	"os"
 	"strings"
 
@@ -145,7 +146,7 @@ func colorizeYAML(src string) string {
 		return src
 	}
 
-	it, err := lexer.Tokenise(nil, src)
+	it, err := lexer.Tokenise(src)
 	if err != nil {
 		return src
 	}
@@ -153,7 +154,7 @@ func colorizeYAML(src string) string {
 	return colorize(src, it)
 }
 
-func colorize(src string, it chroma.Iterator) string {
+func colorize(src string, it iter.Seq[chroma.Token]) string {
 	// Choose a style; "dracula", "native", "github", etc. Fall back to "native".
 	style := styles.Get("native")
 	if style == nil {
