@@ -27,7 +27,8 @@
     "fluxcd": "2.10.1",
     "kubernetes-helmPlugins.helm-schema": "2.6.1",
     "zizmor": "1.33.1",
-    "chromium": "158.0.8127.36"
+    "chromium": "158.0.8127.36",
+    "oras": "1.3.5"
   },
   "env": {
     "GOTOOLCHAIN": "local",

@@ -14,6 +14,8 @@ jobs:
     permissions:
       contents: write
       id-token: write
+      packages: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,6 +38,25 @@ jobs:
           devbox run -- task release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish Headlamp plugin OCI artifact
+        id: headlamp-oci
+        run: |
+          ref=$(devbox run -- task headlamp:oci:push VERSION="$GITHUB_REF_NAME" DRY_RUN=false | tail -n1)
+          devbox run -- task image:sign IMAGE_REF="$ref"
+          printf 'image=%s\ndigest=%s\n' "${ref%@*}" "${ref##*@}" >> "$GITHUB_OUTPUT"
+      - name: Attest Headlamp plugin OCI artifact
+        uses: projectcapsule/github-actions/attest-oci@6a90a158e463125de1ab712cf55bb46c0ad9b91d
+        with:
+          image: ${{ steps.headlamp-oci.outputs.image }}
+          digest: ${{ steps.headlamp-oci.outputs.digest }}
+          registry-username: ${{ github.actor }}
+          registry-password: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish Headlamp metadata
         uses: projectcapsule/github-actions/headlamp-publish@6a90a158e463125de1ab712cf55bb46c0ad9b91d
         with:

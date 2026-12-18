@@ -197,6 +197,15 @@ and checksums receive `.sigstore.json` bundles before the GitHub release is
 published, supporting immutable releases. Image and OCI Helm chart workflows
 also sign their published digests with Cosign.
 
+The release workflow then pushes the same archive, unchanged, as an OCI artifact to
+`ghcr.io/projectcapsule/resource-permits-headlamp-plugin:<version>` (and `latest`
+for stable versions) with `task headlamp:oci:push`. The artifact type is
+`application/vnd.projectcapsule.headlamp.plugin.v1`, and its single layer is the
+`application/vnd.oci.image.layer.v1.tar+gzip` archive. The workflow signs the
+manifest digest with Cosign and records GitHub build provenance for it. Preview the
+push with `task headlamp:oci:push VERSION=v<version> DRY_RUN=true`, and fetch a
+release with `oras pull ghcr.io/projectcapsule/resource-permits-headlamp-plugin:<version>`.
+
 After GoReleaser succeeds, the release workflow calls the pinned shared
 `headlamp-publish` action with its `archive` input. The action verifies the
 released archive's checksum, then publishes this README and Artifact Hub metadata

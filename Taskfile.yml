@@ -19,7 +19,7 @@ vars:
   ARTIFACTS: '{{.ARTIFACTS | default "artifacts"}}'
   KIND_CLUSTER: '{{.KIND_CLUSTER | default "resource-permits-e2e"}}'
   CERT_MANAGER_VERSION: '{{.CERT_MANAGER_VERSION | default "v1.21.2"}}'
-  KIND_NODE_IMAGE: '{{.KIND_NODE_IMAGE | default "kindest/node:v1.36.1"}}'
+  KIND_NODE_IMAGE: '{{.KIND_NODE_IMAGE | default "kindest/node:v1.36.1"}}' # renovate: kind-node latest-1
   GO_TEST_FLAGS: '{{.GO_TEST_FLAGS | default "-race"}}'
   RELEASE_PARALLELISM: '{{.RELEASE_PARALLELISM | default "1"}}'
   ENTERPRISE_VERSION: '{{.ENTERPRISE_VERSION | default ""}}'
@@ -206,6 +206,49 @@ tasks:
       - task: headlamp:check
       - cp headlamp/package.json headlamp/dist/package.json
       - npm --prefix headlamp/dist version "$HEADLAMP_VERSION" --no-git-tag-version --allow-same-version --ignore-scripts
+
+  headlamp:oci:push:
+    desc: Push the released plugin archive as an OCI artifact and print its immutable reference (DRY_RUN=true previews).
+    requires:
+      vars:
+        - name: DRY_RUN
+          enum: ['true', 'false']
+    env:
+      HEADLAMP_VERSION: '{{trimPrefix "v" .VERSION}}'
+      HEADLAMP_OCI_REPOSITORY: '{{.HEADLAMP_OCI_REPOSITORY | default (printf "%s/projectcapsule/resource-permits-headlamp-plugin" .REGISTRY)}}'
+      DRY_RUN: '{{.DRY_RUN}}'
+    cmds:
+      - |
+        bash -euo pipefail <<'BASH'
+        archive="resource-permits-$HEADLAMP_VERSION.tar.gz"
+        if [[ ! "$HEADLAMP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+          echo 'VERSION must be a release version, for example v1.2.3' >&2
+          exit 1
+        fi
+        [[ -s "dist/$archive" ]] || { echo "dist/$archive is missing; run the release first" >&2; exit 1; }
+        tags=$HEADLAMP_VERSION
+        [[ "$HEADLAMP_VERSION" == *-* ]] || tags+=,latest
+        manifest=$(mktemp)
+        trap 'rm -f -- "$manifest"' EXIT
+        cmd=(oras push "$HEADLAMP_OCI_REPOSITORY:$tags" --no-tty --export-manifest "$manifest"
+          --artifact-type application/vnd.projectcapsule.headlamp.plugin.v1
+          --annotation "org.opencontainers.image.title=resource-permits-headlamp-plugin"
+          --annotation "org.opencontainers.image.description=Resource Permits Headlamp plugin archive"
+          --annotation "org.opencontainers.image.licenses=Apache-2.0"
+          --annotation "org.opencontainers.image.source=https://github.com/projectcapsule/resource-permits"
+          --annotation "org.opencontainers.image.version=$HEADLAMP_VERSION"
+          --annotation "org.opencontainers.image.revision=$(git rev-parse HEAD)"
+          --annotation "org.opencontainers.image.created=$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y-%m-%dT%H:%M:%SZ)"
+          "$archive:application/vnd.oci.image.layer.v1.tar+gzip")
+        if [[ "$DRY_RUN" == true ]]; then
+          (cd dist && printf '%q ' "${cmd[@]}" && printf '\n')
+          exit 0
+        fi
+        (cd dist && "${cmd[@]}") >&2
+        digest=$(openssl dgst -sha256 -r "$manifest" | cut -d' ' -f1)
+        [[ "$digest" =~ ^[a-f0-9]{64}$ ]] || { echo 'could not determine the pushed manifest digest' >&2; exit 1; }
+        printf '%s@sha256:%s\n' "$HEADLAMP_OCI_REPOSITORY" "$digest"
+        BASH
 
   lint:
     desc: Lint Go sources.

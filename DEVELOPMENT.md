@@ -71,7 +71,8 @@ website, with addon API groups, CLI commands, metrics, and Helm settings adapted
 lint/format/type/unit/build checks. `task headlamp:package` creates the plugin archive.
 The shared Project Capsule action tests PRs. Tag releases use one GoReleaser job
 for the controller, kubectl plugin, and Headlamp plugin, including checksums,
-SBOMs, and Cosign bundles. After publication, the release workflow calls the shared
+SBOMs, and Cosign bundles. The release workflow then pushes the archive as a signed, attested OCI artifact
+with `task headlamp:oci:push` (`DRY_RUN=true` previews it) and calls the shared
 `headlamp-publish` action with the published archive to update the `headlamp-plugin`
 metadata branch. Plugin code remains under `headlamp/`.
 

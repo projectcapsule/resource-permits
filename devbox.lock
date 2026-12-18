@@ -1064,6 +1064,44 @@
         }
       }
     },
+    "oras@1.3.5": {
+      "last_modified": "2026-12-15T06:00:05Z",
+      "resolved": "github:NixOS/nixpkgs/082643466abda56ec087bdb1279e1e1777d9c5ca#oras",
+      "source": "devbox-search",
+      "version": "1.3.5",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/7hr6cw4giyjhs0s2z9mw64rz5nimk8bh-oras-1.3.5",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/7hr6cw4giyjhs0s2z9mw64rz5nimk8bh-oras-1.3.5"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/0y5phdsr1jd8vylx2bbw1dxrbb9pi7y2-oras-1.3.5",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/0y5phdsr1jd8vylx2bbw1dxrbb9pi7y2-oras-1.3.5"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/v8gi03xyspi0k4yj8iqsqacn0kyqdj2d-oras-1.3.5",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/v8gi03xyspi0k4yj8iqsqacn0kyqdj2d-oras-1.3.5"
+        }
+      }
+    },
     "prek@0.5.11": {
       "last_modified": "2026-11-28T20:25:06Z",
       "resolved": "github:NixOS/nixpkgs/9de57ddbd4f8f6001f08020a2db0187e2e499888#prek",
